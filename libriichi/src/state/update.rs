@@ -47,7 +47,13 @@ impl PlayerState {
         // In Z-League/Mahjong Soul, the event order is: kan -> tsumo (rinshan) -> dora -> dahai
         // We need to preserve can_discard state when dora event arrives during rinshan.
         let preserve_can_discard = matches!(event, Event::Dora { .. }) && self.at_rinshan;
-        let old_can_discard = self.last_cans.can_discard;
+        
+        // Z-League rules: preserve chi/pon/kan candidates when reach_accepted event arrives
+        // This is because in Z-League, the event order can be: dahai -> reach_accepted -> chi
+        // and we need to preserve the chi/pon candidates set by the dahai event.
+        let preserve_furo_cans = matches!(event, Event::ReachAccepted { .. });
+        
+        let old_cans = self.last_cans;
         
         if !keep_cans_on_announce || !event.is_in_game_announce() {
             self.last_cans = ActionCandidate {
@@ -60,7 +66,17 @@ impl PlayerState {
         
         // Restore can_discard for Dora events during rinshan (Z-League 杠宝牌即开)
         if preserve_can_discard {
-            self.last_cans.can_discard = old_can_discard;
+            self.last_cans.can_discard = old_cans.can_discard;
+        }
+        
+        // Restore chi/pon/kan candidates for ReachAccepted events (Z-League)
+        if preserve_furo_cans {
+            self.last_cans.can_chi_low = old_cans.can_chi_low;
+            self.last_cans.can_chi_mid = old_cans.can_chi_mid;
+            self.last_cans.can_chi_high = old_cans.can_chi_high;
+            self.last_cans.can_pon = old_cans.can_pon;
+            self.last_cans.can_daiminkan = old_cans.can_daiminkan;
+            self.last_cans.can_ron_agari = old_cans.can_ron_agari;
         }
 
         if self.to_mark_same_cycle_furiten.take().is_some() {

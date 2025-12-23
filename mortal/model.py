@@ -239,8 +239,10 @@ class GRP(nn.Module):
             nn.ReLU(inplace=True),
             nn.Linear(hidden_size * num_layers, 24),
         )
+        # Note: MPS doesn't support float64, using float32 instead
         for mod in self.modules():
-            mod.to(torch.float64)
+            if hasattr(mod, 'to'):
+                mod.to(dtype=torch.float32)
 
         # perms are the permutations of all possible rank-by-player result
         perms = torch.tensor(list(permutations(range(4))))

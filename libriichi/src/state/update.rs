@@ -301,9 +301,12 @@ impl PlayerState {
                 });
         }
 
+        // Z-League rules:
+        // 1. No tobi (击飞), so allow riichi even with negative score
+        //    Original: && self.scores[0] >= 1000
+        // 2. Allow riichi even without remaining draws (没有自摸巡的时候也可以立直)
+        //    Original: && self.tiles_left >= 4
         self.last_cans.can_riichi = self.is_menzen
-            && self.tiles_left >= 4
-            && self.scores[0] >= 1000
             && (self.shanten == 0 || self.shanten == 1 && self.has_next_shanten_discard);
 
         Ok(())

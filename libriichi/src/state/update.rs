@@ -43,6 +43,12 @@ impl PlayerState {
         event: &Event,
         keep_cans_on_announce: bool,
     ) -> Result<ActionCandidate> {
+        // Z-League rules: 杠宝牌即开 (kan dora revealed immediately after kan)
+        // In Z-League/Mahjong Soul, the event order is: kan -> tsumo (rinshan) -> dora -> dahai
+        // We need to preserve can_discard state when dora event arrives during rinshan.
+        let preserve_can_discard = matches!(event, Event::Dora { .. }) && self.at_rinshan;
+        let old_can_discard = self.last_cans.can_discard;
+        
         if !keep_cans_on_announce || !event.is_in_game_announce() {
             self.last_cans = ActionCandidate {
                 target_actor: event.actor().unwrap_or(self.player_id),
@@ -50,6 +56,11 @@ impl PlayerState {
             };
             self.ankan_candidates.clear();
             self.kakan_candidates.clear();
+        }
+        
+        // Restore can_discard for Dora events during rinshan (Z-League 杠宝牌即开)
+        if preserve_can_discard {
+            self.last_cans.can_discard = old_can_discard;
         }
 
         if self.to_mark_same_cycle_furiten.take().is_some() {

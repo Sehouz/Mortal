@@ -62,15 +62,9 @@ impl Game {
         }
 
         if !self.kyoku_started {
-            // after W4
-            // or, after all-last
-            //   and, oya is not in renchan (if oya is in renchan, it would already have been ended in the renchan owari check)
-            //   and, anyone has more than 30k
-            if self.kyoku >= self.length + 4
-                || self.kyoku >= self.length
-                    && !self.in_renchan
-                    && self.scores.iter().any(|&s| s >= 30000)
-            {
+            // Z-League rule: no shinnyu (西入), no hokunyu (北入)
+            // Only end after W4, remove 30000 point check
+            if self.kyoku >= self.length + 4 {
                 self.ended = true;
                 return Ok(());
             }
@@ -126,11 +120,12 @@ impl Game {
                 let logs = self.board.take_log();
                 self.game_log.push(logs);
 
-                let has_tobi = self.scores.iter().any(|&s| s < 0);
-                if has_tobi {
-                    self.ended = true;
-                    return Ok(());
-                }
+                // Z-League rule: no tobi (击飞)
+                // let has_tobi = self.scores.iter().any(|&s| s < 0);
+                // if has_tobi {
+                //     self.ended = true;
+                //     return Ok(());
+                // }
 
                 if kyoku_result.has_abortive_ryukyoku {
                     self.honba += 1;
@@ -147,13 +142,13 @@ impl Game {
                     return self.poll(agents);
                 }
 
-                // renchan owari conditions:
+                // Z-League renchan owari conditions:
                 // 1. can renchan
                 // 2. is at all-last
-                // 3. oya has at least 30000
-                // 4. oya is the top
+                // 3. oya is the top
+                // 4. oya has <= 30000 (if oya has > 30000, game continues)
                 let oya = kyoku_result.kyoku as usize % 4;
-                if kyoku_result.kyoku >= self.length - 1 && self.scores[oya] >= 30000 {
+                if kyoku_result.kyoku >= self.length - 1 {
                     let top = kyoku_result
                         .scores
                         .iter()
@@ -161,7 +156,9 @@ impl Game {
                         .min_by_key(|&(_, &s)| -s)
                         .map(|(i, _)| i)
                         .unwrap();
-                    if top == oya {
+                    // Z-League: if oya is top and has <= 30000, end game
+                    // if oya is top and has > 30000, continue game
+                    if top == oya && self.scores[oya] <= 30000 {
                         self.ended = true;
                         return Ok(());
                     }

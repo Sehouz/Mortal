@@ -93,6 +93,8 @@ pub struct AgariCalculator<'a> {
     /// ankou/ankan-related yakus like 三/四暗刻. It will not be used to
     /// determine 門前清自摸和.
     pub is_ron: bool,
+    /// Z-League rule: 嶺上開花 adds 2 fu
+    pub at_rinshan: bool,
 }
 
 struct DivWorker<'a> {
@@ -444,6 +446,11 @@ impl<'a> DivWorker<'a> {
                     fu += 2;
                 }
             }
+        }
+
+        // Z-League rule: 嶺上開花 adds 2 fu
+        if self.sup.at_rinshan {
+            fu += 2;
         }
 
         ((fu - 1) / 10 + 1) * 10
@@ -970,6 +977,7 @@ mod test {
             jikaze: tu8!(S),
             winning_tile: tu8!(3m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         assert_eq!(yaku, Agari::Normal { fu: 40, han: 4 });
@@ -986,6 +994,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(3m),
             is_ron: false,
+            at_rinshan: false,
         };
         let points = calc.agari(2, 0).unwrap().point(true);
         // 立直, 門前清自摸和
@@ -1010,6 +1019,7 @@ mod test {
             jikaze: tu8!(S),
             winning_tile: tu8!(5p),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         assert_eq!(yaku, Agari::Normal { fu: 25, han: 3 });
@@ -1027,6 +1037,7 @@ mod test {
             jikaze: tu8!(S),
             winning_tile: tu8!(4m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         assert_eq!(yaku, Agari::Normal { fu: 30, han: 1 });
@@ -1043,6 +1054,7 @@ mod test {
             jikaze: tu8!(N),
             winning_tile: tu8!(3m),
             is_ron: false,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         assert_eq!(yaku, Agari::Normal { fu: 30, han: 4 });
@@ -1059,6 +1071,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(8p),
             is_ron: true,
+            at_rinshan: false,
         };
         assert_eq!(calc.search_yakus(), None);
 
@@ -1074,6 +1087,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(8p),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 一盃口 (without ankan)
@@ -1091,6 +1105,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(8p),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 一盃口 (with ankan)
@@ -1108,6 +1123,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(7m),
             is_ron: false,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 四暗刻
@@ -1130,6 +1146,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(8m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 平和, 二盃口
@@ -1152,6 +1169,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(9m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 一気通貫
@@ -1169,6 +1187,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(9m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 一気通貫
@@ -1186,6 +1205,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(8p),
             is_ron: false,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 門前清自摸和 is not accounted.
@@ -1203,6 +1223,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(C),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         assert_eq!(yaku, Agari::Yakuman(3));
@@ -1219,6 +1240,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(1m),
             is_ron: false,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 純全, 三色
@@ -1236,6 +1258,7 @@ mod test {
             jikaze: tu8!(S),
             winning_tile: tu8!(5s),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 三暗刻 (5s is ankou)
@@ -1255,6 +1278,7 @@ mod test {
             jikaze: tu8!(S),
             winning_tile: tu8!(E),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 混全帯幺九, 役牌*1
@@ -1273,6 +1297,7 @@ mod test {
             jikaze: tu8!(N),
             winning_tile: tu8!(9m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 混一色, 混老頭, 役牌*3, 対々和
@@ -1301,6 +1326,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(9m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 清一色, 一気通貫
@@ -1319,6 +1345,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(5p),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 清一色, 断么九
@@ -1337,6 +1364,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(1s),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 清一色, 一気通貫
@@ -1355,6 +1383,7 @@ mod test {
             jikaze: tu8!(E),
             winning_tile: tu8!(1m),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 清一色, 一気通貫
@@ -1372,6 +1401,7 @@ mod test {
             jikaze: tu8!(S),
             winning_tile: tu8!(C),
             is_ron: true,
+            at_rinshan: false,
         };
         let yaku = calc.search_yakus().unwrap();
         // 三暗刻, 対々和, 混一色, 混老頭, 小三元, double 南, 白, 中

@@ -70,11 +70,15 @@ pub struct BoardState {
     riichi_to_be_accepted: Option<u8>,
     #[derivative(Default(value = "[true; 4]"))]
     can_nagashi_mangan: [bool; 4],
+    // Z-League: these fields are unused due to no abortive ryukyoku
+    #[allow(dead_code)]
     #[derivative(Default(value = "true"))]
     can_four_wind: bool,
+    #[allow(dead_code)]
     four_wind_tile: Option<Tile>,
     accepted_riichis: u8,
     kans: u8,
+    #[allow(dead_code)]
     check_four_kan: bool,
     paos: [Option<u8>; 4],
 
@@ -242,47 +246,27 @@ impl BoardState {
         let mut deltas = [0; 4];
         self.can_renchan = self.player_states[self.oya as usize].shanten() == 0;
 
-        let mut has_nagashi_mangan = false;
-        self.can_nagashi_mangan
+        // Z-League rule: no nagashi mangan (流局满贯)
+        // Directly handle normal ryukyoku
+        let tenpai_actors: ArrayVec<[_; 4]> = self
+            .player_states
             .iter()
             .enumerate()
-            .filter(|&(_, &b)| b)
+            .filter(|&(_, s)| s.shanten() == 0)
             .map(|(i, _)| i)
-            .for_each(|i| {
-                has_nagashi_mangan = true;
-                if i as u8 == self.oya {
-                    let mut dod = [-4000; 4];
-                    dod[i] = 12000;
-                    vec_add_assign(&mut deltas, &dod);
-                } else {
-                    let mut dod = [-2000; 4];
-                    dod[i] = 8000;
-                    dod[self.oya as usize] = -4000;
-                    vec_add_assign(&mut deltas, &dod);
-                };
-            });
+            .collect();
 
-        if !has_nagashi_mangan {
-            let tenpai_actors: ArrayVec<[_; 4]> = self
-                .player_states
-                .iter()
-                .enumerate()
-                .filter(|&(_, s)| s.shanten() == 0)
-                .map(|(i, _)| i)
-                .collect();
-
-            let (plus, minus) = match tenpai_actors.len() {
-                1 => (3000, -1000),
-                2 => (1500, -1500),
-                3 => (1000, -3000),
-                // 0 | 4
-                _ => (0, 0),
-            };
-            if plus > 0 {
-                let mut dod = [minus; 4];
-                tenpai_actors.into_iter().for_each(|i| dod[i] = plus);
-                vec_add_assign(&mut deltas, &dod);
-            }
+        let (plus, minus) = match tenpai_actors.len() {
+            1 => (3000, -1000),
+            2 => (1500, -1500),
+            3 => (1000, -3000),
+            // 0 | 4
+            _ => (0, 0),
+        };
+        if plus > 0 {
+            let mut dod = [minus; 4];
+            tenpai_actors.into_iter().for_each(|i| dod[i] = plus);
+            vec_add_assign(&mut deltas, &dod);
         }
 
         vec_add_assign(&mut self.kyoku_deltas, &deltas);
@@ -311,6 +295,8 @@ impl BoardState {
         };
     }
 
+    // Z-League: this method is unused due to no abortive ryukyoku
+    #[allow(dead_code)]
     fn check_four_wind(&mut self, pai: Tile) -> Result<bool> {
         if !matches_tu8!(pai.as_u8(), E | S | W | N) {
             self.can_four_wind = false;
@@ -372,8 +358,9 @@ impl BoardState {
         self.has_hora = true;
 
         let is_ron = single_actor != single_target;
-        let mut honba_left = self.board.honba as i32; // mut in case of multi-ron
-        let mut kyotaku_point = self.board.kyotaku as i32 * 1000; // ditto
+        // Z-League: atamahane - no multi-ron, so these don't need to be mutable
+        let honba_left = self.board.honba as i32;
+        let kyotaku_point = self.board.kyotaku as i32 * 1000;
         self.board.kyotaku = 0; // Unlike honba, kyotaku in self will be cleared
 
         // Let the states get their agari points provided with our ura
@@ -394,47 +381,46 @@ impl BoardState {
             .collect::<Result<Vec<_>>>()?;
 
         if is_ron {
-            // Multi-ron will be handled
-            points
+            // Z-League rule: atamahane (头跳/截和)
+            // Only the first player (from discarder's perspective) wins
+            if let Some((actor, point)) = points
                 .into_iter()
                 .enumerate()
                 .cycle()
                 .skip(single_target as usize + 1)
                 .take(3)
                 .filter_map(|(actor, v)| v.map(|point| (actor, point)))
-                .for_each(|(actor, point)| {
-                    let mut deltas = [0; 4];
-                    if let Some(pao_target) = self.paos[actor] {
-                        // As per [Tenhou's rule](https://tenhou.net/man/#RULE):
-                        //
-                        // > 複合役満を含む得点を、ツモ＝全額・ロン＝折半で支払
-                        // > う。積み棒は包。
-                        deltas[pao_target as usize] = -point.ron / 2 - honba_left * 300;
-                        deltas[single_target as usize] -= point.ron / 2; // they may be the same person
-                    } else {
-                        deltas[single_target as usize] = -point.ron - honba_left * 300;
-                    }
-                    deltas[actor] = point.ron + kyotaku_point + honba_left * 300;
+                .next()  // Only take the first winner
+            {
+                let mut deltas = [0; 4];
+                if let Some(pao_target) = self.paos[actor] {
+                    // As per [Tenhou's rule](https://tenhou.net/man/#RULE):
+                    //
+                    // > 複合役満を含む得点を、ツモ＝全額・ロン＝折半で支払
+                    // > う。積み棒は包。
+                    deltas[pao_target as usize] = -point.ron / 2 - honba_left * 300;
+                    deltas[single_target as usize] -= point.ron / 2; // they may be the same person
+                } else {
+                    deltas[single_target as usize] = -point.ron - honba_left * 300;
+                }
+                deltas[actor] = point.ron + kyotaku_point + honba_left * 300;
 
-                    kyotaku_point = 0;
-                    honba_left = 0;
+                vec_add_assign(&mut self.kyoku_deltas, &deltas);
+                let ura_markers = if self.player_states[actor].self_riichi_accepted() {
+                    ura_indicators.clone()
+                } else {
+                    Default::default()
+                };
 
-                    vec_add_assign(&mut self.kyoku_deltas, &deltas);
-                    let ura_markers = if self.player_states[actor].self_riichi_accepted() {
-                        ura_indicators.clone()
-                    } else {
-                        Default::default()
-                    };
-
-                    let hora = Event::Hora {
-                        actor: actor as u8,
-                        target: single_target,
-                        deltas: Some(deltas),
-                        ura_markers: Some(ura_markers),
-                    };
-                    self.add_log_no_meta(hora);
-                    // No need to broadcast
-                });
+                let hora = Event::Hora {
+                    actor: actor as u8,
+                    target: single_target,
+                    deltas: Some(deltas),
+                    ura_markers: Some(ura_markers),
+                };
+                self.add_log_no_meta(hora);
+                // No need to broadcast
+            }
             return Ok(());
         }
 
@@ -500,6 +486,8 @@ impl BoardState {
         }
     }
 
+    // Z-League: this method is unused due to no abortive ryukyoku
+    #[allow(dead_code)]
     #[inline]
     fn abortive_ryukyoku(&mut self) {
         let ryukyoku = Event::Ryukyoku {
@@ -516,11 +504,12 @@ impl BoardState {
             return Ok(Poll::InGame);
         }
 
-        if self.accepted_riichis == 4 {
-            // 四家立直
-            self.abortive_ryukyoku();
-            return Ok(Poll::End);
-        }
+        // Z-League rule: no abortive ryukyoku (中途流局)
+        // if self.accepted_riichis == 4 {
+        //     // 四家立直
+        //     self.abortive_ryukyoku();
+        //     return Ok(Poll::End);
+        // }
 
         // Validate reactions
         for (actor, ev) in reactions.iter().enumerate() {
@@ -544,11 +533,12 @@ impl BoardState {
             })
             .unwrap(); // Unwrap is safe because it is proven non-empty
 
-        if self.check_four_kan && !matches!(ev.event, Event::Hora { .. }) {
-            // 四槓散了
-            self.abortive_ryukyoku();
-            return Ok(Poll::End);
-        }
+        // Z-League rule: no abortive ryukyoku (中途流局)
+        // if self.check_four_kan && !matches!(ev.event, Event::Hora { .. }) {
+        //     // 四槓散了
+        //     self.abortive_ryukyoku();
+        //     return Ok(Poll::End);
+        // }
 
         self.update_nagashi_mangan_and_four_wind(&ev.event);
 
@@ -586,7 +576,7 @@ impl BoardState {
                 self.add_log_no_meta(tsumo);
             }
 
-            Event::Dahai { actor, pai, .. } => {
+            Event::Dahai { actor, pai: _, .. } => {
                 if self.need_new_dora_at_discard.take().is_some() {
                     self.add_new_dora()?;
                 }
@@ -595,16 +585,18 @@ impl BoardState {
                 self.add_log(ev.clone());
                 self.tsumo_actor = (actor + 1) % 4;
 
+                // Z-League rule: no abortive ryukyoku (中途流局)
                 // 四風連打
-                if self.can_four_wind && self.check_four_wind(pai)? {
-                    self.abortive_ryukyoku();
-                    return Ok(Poll::End);
-                }
+                // if self.can_four_wind && self.check_four_wind(pai)? {
+                //     self.abortive_ryukyoku();
+                //     return Ok(Poll::End);
+                // }
 
-                if self.kans == 4 && self.player_states.iter().all(|s| s.kans_count() < 4) {
-                    // 四槓散了
-                    self.check_four_kan = true;
-                }
+                // Z-League rule: no abortive ryukyoku (中途流局)
+                // if self.kans == 4 && self.player_states.iter().all(|s| s.kans_count() < 4) {
+                //     // 四槓散了
+                //     self.check_four_kan = true;
+                // }
             }
 
             Event::Chi { .. } | Event::Pon { .. } => {
@@ -661,9 +653,11 @@ impl BoardState {
             }
 
             Event::Ryukyoku { .. } => {
-                // 九種九牌
-                self.abortive_ryukyoku();
-                return Ok(Poll::End);
+                // Z-League rule: no abortive ryukyoku (中途流局)
+                // 九種九牌 - disabled
+                // self.abortive_ryukyoku();
+                // return Ok(Poll::End);
+                bail!("九種九牌 is disabled in Z-League rules");
             }
 
             _ => {

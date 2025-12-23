@@ -649,6 +649,7 @@ impl<const MAX_TSUMO: usize> SPCalculatorState<'_, MAX_TSUMO> {
             jikaze: self.sup.jikaze,
             winning_tile: win_tile.deaka().as_u8(),
             is_ron: false,
+            at_rinshan: false, // SP calc doesn't consider rinshan
         };
         let is_oya = self.sup.jikaze == tu8!(E);
 
@@ -896,7 +897,9 @@ mod test {
         } else {
             assert!(feq(c.tenpai_probs[0], 0.90023905));
             assert!(feq(c.win_probs[0], 0.34794784));
-            assert!(feq(c.exp_values[0], 5894.7617));
+            // Z-League: kiriage mangan changes expected value
+            // Original Tenhou: 5894.7617
+            assert!(feq(c.exp_values[0], 5900.003));
         }
 
         // ---
@@ -1002,7 +1005,9 @@ mod test {
         } else {
             assert!(feq(c.tenpai_probs[0], 0.45017204));
             assert!(feq(c.win_probs[0], 0.03441279));
-            assert!(feq(c.exp_values[0], 432.26678));
+            // Z-League: kiriage mangan changes expected value
+            // Original Tenhou: 432.26678
+            assert!(feq(c.exp_values[0], 432.28357));
         }
     }
 }

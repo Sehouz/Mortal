@@ -175,6 +175,7 @@ impl PlayerState {
                         jikaze: self.jikaze.as_u8(),
                         winning_tile: tsumo as u8,
                         is_ron: true,
+                        at_rinshan: false,
                     };
                     ret[discard] = agari_calc.has_yaku();
                 }
@@ -453,6 +454,7 @@ impl PlayerState {
             jikaze: self.jikaze.as_u8(),
             winning_tile: winning_tile.deaka().as_u8(),
             is_ron,
+            at_rinshan: self.at_rinshan,
         };
         let agari = agari_calc
             .agari(additional_hans, final_doras_owned)

@@ -261,6 +261,7 @@ impl PlayerState {
                     jikaze: self.jikaze.as_u8(),
                     winning_tile: pai.deaka().as_u8(),
                     is_ron: false,
+                    at_rinshan: self.at_rinshan,
                 };
                 self.last_cans.can_tsumo_agari = agari_calc.has_yaku();
             }
@@ -387,6 +388,7 @@ impl PlayerState {
                     jikaze: self.jikaze.as_u8(),
                     winning_tile: pai.deaka().as_u8(),
                     is_ron: true,
+                    at_rinshan: false, // Ron is never rinshan
                 };
                 self.last_cans.can_ron_agari = agari_calc.has_yaku();
             }

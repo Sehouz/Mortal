@@ -36,6 +36,7 @@ fn agari(c: &mut Criterion) {
                 jikaze: tu8!(N),
                 winning_tile: tu8!(9m),
                 is_ron: true,
+                at_rinshan: false,
             };
             black_box(calc.search_yakus().unwrap());
         });

@@ -15,7 +15,7 @@ def train():
     from datetime import datetime
     from itertools import chain
     from torch import optim, nn
-    from torch.amp import GradScaler
+    from torch.cuda.amp import GradScaler
     from torch.nn.utils import clip_grad_norm_
     from torch.utils.data import DataLoader
     from torch.utils.tensorboard import SummaryWriter
@@ -128,7 +128,7 @@ def train():
     ]
     optimizer = optim.AdamW(param_groups, lr=1, weight_decay=0, betas=betas, eps=eps)
     scheduler = LinearWarmUpCosineAnnealingLR(optimizer, **config['optim']['scheduler'])
-    scaler = GradScaler(device.type, enabled=enable_amp)
+    scaler = GradScaler(enabled=enable_amp)
     test_player = TestPlayer()
     best_perf = {
         'avg_rank': 4.,

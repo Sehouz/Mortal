@@ -2,3 +2,6 @@
 *tensorboard
 1v3
 test_play
+train_play
+buffer
+drain

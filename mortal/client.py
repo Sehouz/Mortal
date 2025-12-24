@@ -28,7 +28,7 @@ def main():
     train_player = TrainPlayer()
     param_version = -1
 
-    pts = np.array([90, 45, 0, -135])
+    pts = np.array([45, 5, -15, -35])  # Z-League pts
     history_window = config['online']['history_window']
     history = []
 

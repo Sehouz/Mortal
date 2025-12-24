@@ -259,9 +259,10 @@ impl PlayerState {
         self.witness_tile(pai)?;
         self.move_tile(pai, MoveType::Tsumo)?;
 
-        if self.can_w_riichi {
-            self.last_cans.can_ryukyoku = self.yaokyuu_kind_count() >= 9;
-        }
+        // Z-League rule: 九種九牌 is disabled
+        // if self.can_w_riichi {
+        //     self.last_cans.can_ryukyoku = self.yaokyuu_kind_count() >= 9;
+        // }
 
         if !self.riichi_accepted[0] {
             // Does not update shanten

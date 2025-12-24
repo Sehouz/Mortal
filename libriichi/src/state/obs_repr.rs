@@ -147,16 +147,20 @@ impl<'a> ObsEncoderContext<'a> {
         self.idx += 3;
 
         for &score in &state.scores {
-            let v = score.clamp(0, 100_000) as f32 / 100_000.;
+            // Z-League: support negative scores (no tobi rule)
+            // Map -100000 to 100000 -> 0 to 1
+            let v = (score.clamp(-100_000, 100_000) as f32 + 100_000.) / 200_000.;
             self.arr.fill(self.idx, v);
             self.idx += 1;
 
             match self.version {
-                2 | 3 => IntegerEncoder::new(score as usize / 100, 500)
+                2 | 3 => IntegerEncoder::new(score.max(0) as usize / 100, 500)
                     .rbf_intervals(10)
                     .encode(&mut self),
                 4 => {
-                    let v = score.clamp(0, 30_000) as f32 / 30_000.;
+                    // Z-League: support negative scores
+                    // Map -50000 to 50000 -> 0 to 1
+                    let v = (score.clamp(-50_000, 50_000) as f32 + 50_000.) / 100_000.;
                     self.arr.fill(self.idx, v);
                     self.idx += 1;
                 }

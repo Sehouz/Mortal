@@ -78,6 +78,41 @@ def train():
 
     mortal.freeze_bn(config['freeze_bn']['mortal'])
 
+    # === 冻结网络层配置 ===
+    freeze_cfg = config.get('freeze', {})
+    freeze_strategy = freeze_cfg.get('strategy', 'none')
+
+    if freeze_strategy == 'brain':
+        # 冻结整个 Brain，只训练 DQN 和 AuxNet
+        for param in mortal.parameters():
+            param.requires_grad = False
+        logging.info('Freeze strategy: brain - only training DQN and AuxNet')
+        logging.info(f'Trainable params: {parameter_count(dqn) + parameter_count(aux_net):,}')
+
+    elif freeze_strategy == 'blocks':
+        # 冻结 Brain 的前 N 个 ResBlock
+        freeze_blocks = freeze_cfg.get('freeze_blocks', 35)
+        frozen_count = 0
+        for name, param in mortal.named_parameters():
+            if 'encoder.net' in name:
+                parts = name.split('.')
+                try:
+                    layer_idx = int(parts[2])
+                    # 冻结前 freeze_blocks + 2 层（+2 是初始 conv 和 norm）
+                    if layer_idx < freeze_blocks + 2:
+                        param.requires_grad = False
+                        frozen_count += 1
+                except (IndexError, ValueError):
+                    pass
+        trainable = sum(p.numel() for p in mortal.parameters() if p.requires_grad)
+        logging.info(f'Freeze strategy: blocks - frozen first {freeze_blocks} ResBlocks')
+        logging.info(f'Frozen {frozen_count} parameter tensors in Brain')
+        logging.info(f'Trainable Brain params: {trainable:,}')
+
+    else:
+        logging.info('Freeze strategy: none - training all parameters')
+    # === 冻结配置结束 ===
+
     decay_params = []
     no_decay_params = []
     for model in all_models:

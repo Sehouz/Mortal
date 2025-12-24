@@ -107,7 +107,7 @@ def train():
     state_file = config['control']['state_file']
     best_state_file = config['control']['best_state_file']
     if path.exists(state_file):
-        state = torch.load(state_file, weights_only=True, map_location=device)
+        state = torch.load(state_file, weights_only=False, map_location=device)
         timestamp = datetime.fromtimestamp(state['timestamp']).strftime('%Y-%m-%d %H:%M:%S')
         logging.info(f'loaded: {timestamp}')
         mortal.load_state_dict(state['mortal'])

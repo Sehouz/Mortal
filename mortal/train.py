@@ -51,9 +51,6 @@ def train():
     file_batch_size = config['dataset']['file_batch_size']
     reserve_ratio = config['dataset']['reserve_ratio']
     num_workers = config['dataset']['num_workers']
-    # MPS doesn't work well with multiprocessing, use num_workers=0
-    if device.type == 'mps':
-        num_workers = 0
     num_epochs = config['dataset']['num_epochs']
     enable_augmentation = config['dataset']['enable_augmentation']
     augmented_first = config['dataset']['augmented_first']
@@ -237,7 +234,7 @@ def train():
             batch_size = batch_size,
             drop_last = False,
             num_workers = num_workers,
-            pin_memory = device.type == 'cuda',  # Only pin memory for CUDA
+            pin_memory = True,
             worker_init_fn = worker_init_fn,
         ))
 
@@ -259,7 +256,7 @@ def train():
             actions = actions.to(dtype=torch.int64, device=device)
             masks = masks.to(dtype=torch.bool, device=device)
             steps_to_done = steps_to_done.to(dtype=torch.int64, device=device)
-            kyoku_rewards = kyoku_rewards.to(dtype=torch.float32, device=device)
+            kyoku_rewards = kyoku_rewards.to(dtype=torch.float64, device=device)
             player_ranks = player_ranks.to(dtype=torch.int64, device=device)
             assert masks[range(batch_size), actions].all()
 

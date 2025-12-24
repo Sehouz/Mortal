@@ -51,7 +51,7 @@ class GrpFileDatasetsIter(IterableDataset):
             rank_by_player = game.take_rank_by_player()
 
             for i in range(feature.shape[0]):
-                inputs_seq = torch.as_tensor(feature[:i + 1], dtype=torch.float32)
+                inputs_seq = torch.as_tensor(feature[:i + 1], dtype=torch.float64)
                 self.buffer.append((
                     inputs_seq,
                     rank_by_player,
@@ -72,13 +72,11 @@ def collate(batch):
         rank_by_players.append(rank_by_player)
 
     lengths = torch.tensor(lengths)
-    # Note: pin_memory only works with CUDA, not MPS
-    rank_by_players = torch.tensor(rank_by_players, dtype=torch.int64, pin_memory=False)
+    rank_by_players = torch.tensor(rank_by_players, dtype=torch.int64, pin_memory=True)
 
     padded = pad_sequence(inputs, batch_first=True)
     packed_inputs = pack_padded_sequence(padded, lengths, batch_first=True, enforce_sorted=False)
-    # Don't pin memory for MPS - it's not supported and causes device mismatch errors
-    # packed_inputs.pin_memory()  # Only use for CUDA
+    packed_inputs.pin_memory()
 
     return packed_inputs, rank_by_players
 
@@ -94,9 +92,6 @@ def train():
         logging.info(f'device: {device} ({torch.cuda.get_device_name(device)})')
     else:
         logging.info(f'device: {device}')
-    
-    # MPS doesn't work well with multiprocessing, use num_workers=0
-    num_workers = 0 if device.type == 'mps' else 1
 
     grp = GRP(**cfg['network']).to(device)
     optimizer = optim.AdamW(grp.parameters())
@@ -144,7 +139,7 @@ def train():
         dataset = train_file_data,
         batch_size = batch_size,
         drop_last = True,
-        num_workers = num_workers,
+        num_workers = 1,
         collate_fn = collate,
     ))
 
@@ -157,7 +152,7 @@ def train():
         dataset = val_file_data,
         batch_size = batch_size,
         drop_last = True,
-        num_workers = num_workers,
+        num_workers = 1,
         collate_fn = collate,
     ))
 
@@ -175,7 +170,7 @@ def train():
 
     pb = tqdm(total=save_every, desc='TRAIN')
     for inputs, rank_by_players in train_data_loader:
-        inputs = inputs.to(dtype=torch.float32, device=device)
+        inputs = inputs.to(dtype=torch.float64, device=device)
         rank_by_players = rank_by_players.to(dtype=torch.int64, device=device)
 
         logits = grp.forward_packed(inputs)
@@ -188,7 +183,7 @@ def train():
 
         with torch.inference_mode():
             stats['train_loss'] += loss
-            stats['train_acc'] += (logits.argmax(-1) == labels).to(torch.float32).mean()
+            stats['train_acc'] += (logits.argmax(-1) == labels).to(torch.float64).mean()
 
         steps += 1
         pb.update(1)
@@ -202,7 +197,7 @@ def train():
                 for idx, (inputs, rank_by_players) in enumerate(val_data_loader):
                     if idx == val_steps:
                         break
-                    inputs = inputs.to(dtype=torch.float32, device=device)
+                    inputs = inputs.to(dtype=torch.float64, device=device)
                     rank_by_players = rank_by_players.to(dtype=torch.int64, device=device)
 
                     logits = grp.forward_packed(inputs)
@@ -210,7 +205,7 @@ def train():
                     loss = F.cross_entropy(logits, labels)
 
                     stats['val_loss'] += loss
-                    stats['val_acc'] += (logits.argmax(-1) == labels).to(torch.float32).mean()
+                    stats['val_acc'] += (logits.argmax(-1) == labels).to(torch.float64).mean()
                     pb.update(1)
                 pb.close()
                 grp.train()

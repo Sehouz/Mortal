@@ -1,5 +1,6 @@
 /config.toml
-*tensorboard
+/config_offline.toml
+*tensorboard*
 1v3
 test_play
 train_play
